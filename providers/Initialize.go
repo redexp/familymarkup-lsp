@@ -15,11 +15,7 @@ func Initialize(_ *Ctx, params *proto.InitializeParams) (any, error) {
 	options, err := GetClientConfiguration(params.InitializationOptions)
 
 	if err == nil {
-		err = SetLocale(options.Locale)
-
-		if err != nil {
-			return nil, err
-		}
+		_ = SetLocale(options.Locale)
 
 		warnChildrenWithoutRelations = options.WarnChildrenWithoutRelations
 	}
