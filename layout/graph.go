@@ -1,8 +1,12 @@
 package layout
 
 import (
+	"errors"
+	"fmt"
+	"slices"
 	"sync"
 
+	"github.com/dominikbraun/graph"
 	. "github.com/redexp/familymarkup-lsp/state"
 	"github.com/redexp/familymarkup-lsp/types"
 	fm "github.com/redexp/familymarkup-parser"
@@ -223,6 +227,117 @@ func CreateGraphFamilies(root *Root) ([]*GraphFamily, []*GraphRelation) {
 	return list, relations
 }
 
+func ShortestPath(root *Root, members []*Member, includeSiblings bool) (list []*GraphPerson, relTypes []GraphPersonRelType, err error) {
+	if len(members) < 2 {
+		err = fmt.Errorf("members_length_invalid - expect 2, got %d", len(members))
+		return
+	}
+
+	personHash := func(p *GraphPerson) *GraphPerson {
+		return p
+	}
+
+	g := graph.New(personHash)
+
+	families, _ := CreateGraphFamilies(root)
+
+	persons := make([]*GraphPerson, len(members))
+
+	found := 0
+
+	edge := func(a *GraphPerson, b *GraphPerson, t GraphPersonRelType) {
+		_ = g.AddEdge(a, b, graph.EdgeAttribute("type", string(t)))
+	}
+
+	var add func(*GraphPerson)
+
+	add = func(p *GraphPerson) {
+		err := g.AddVertex(p)
+
+		if err != nil {
+			return
+		}
+
+		if p.Link != nil {
+			add(p.Link)
+			edge(p, p.Link, GraphLinkRel)
+		}
+
+		if found == len(persons) {
+			return
+		}
+
+		for i, mem := range members {
+			if p.Person == mem.Person {
+				persons[i] = p
+				found++
+				break
+			}
+		}
+	}
+
+	for _, f := range families {
+		f.WalkSkipPartners(func(p *GraphPerson) {
+			for _, rel := range p.Relations {
+				for _, child := range rel.Children {
+					add(child)
+					edge(p, child, GraphChildRel)
+				}
+
+				for _, partner := range rel.Partners {
+					add(partner)
+					edge(p, partner, GraphPartnerRel)
+
+					for _, child := range rel.Children {
+						edge(partner, child, GraphChildRel)
+					}
+				}
+
+				if includeSiblings {
+					for i := 0; i < len(rel.Children); i++ {
+						for j := i + 1; j < len(rel.Children); j++ {
+							edge(rel.Children[i], rel.Children[j], GraphSiblingRel)
+						}
+					}
+				}
+			}
+		})
+	}
+
+	for i, person := range persons {
+		if person == nil {
+			err = fmt.Errorf("graph_person_not_found - person %d", i)
+			return
+		}
+	}
+
+	list, err = graph.ShortestPath(g, persons[0], persons[1])
+
+	if err != nil {
+		if errors.Is(err, graph.ErrTargetNotReachable) {
+			err = fmt.Errorf("path_not_found")
+		}
+
+		return
+	}
+
+	for i := 0; i < len(list)-1; i++ {
+		p := list[i]
+		next := list[i+1]
+
+		e, _ := g.Edge(p, next)
+		t := GraphPersonRelType(e.Properties.Attributes["type"])
+
+		if t == GraphChildRel && (p.IsParentOf(next) || p.Person.Side == fm.SideSources) {
+			t = GraphParentRel
+		}
+
+		relTypes = append(relTypes, t)
+	}
+
+	return
+}
+
 type GraphFamily struct {
 	Name        *fm.Token
 	RootPersons []*GraphPerson
@@ -290,12 +405,32 @@ func (p *GraphPerson) WalkSkipPartners(cb func(*GraphPerson)) {
 	}
 }
 
+func (p *GraphPerson) IsParentOf(child *GraphPerson) bool {
+	for _, rel := range p.Relations {
+		if slices.Contains(rel.Children, child) {
+			return true
+		}
+	}
+
+	return false
+}
+
 type GraphRelation struct {
 	Separators []string
 	Label      string
 	Partners   []*GraphPerson
 	Children   []*GraphPerson
 }
+
+type GraphPersonRelType string
+
+const (
+	GraphPartnerRel GraphPersonRelType = "partner"
+	GraphParentRel  GraphPersonRelType = "parent"
+	GraphChildRel   GraphPersonRelType = "child"
+	GraphSiblingRel GraphPersonRelType = "sibling"
+	GraphLinkRel    GraphPersonRelType = "link"
+)
 
 func createGraphPerson(f *GraphFamily, p *fm.Person) *GraphPerson {
 	return &GraphPerson{
@@ -306,4 +441,9 @@ func createGraphPerson(f *GraphFamily, p *fm.Person) *GraphPerson {
 
 func isValidPerson(p *fm.Person) bool {
 	return p.Name != nil || p.Unknown != nil
+}
+
+type PersonId struct {
+	Uri types.Uri
+	Pos fm.Position
 }

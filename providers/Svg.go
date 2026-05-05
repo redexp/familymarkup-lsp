@@ -2,14 +2,12 @@ package providers
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 
-	"github.com/dominikbraun/graph"
 	"github.com/redexp/familymarkup-lsp/layout"
+	"github.com/redexp/familymarkup-lsp/state"
 	. "github.com/redexp/familymarkup-lsp/types"
 	"github.com/redexp/familymarkup-lsp/utils"
-	fm "github.com/redexp/familymarkup-parser"
 	proto "github.com/tliron/glsp/protocol_3_16"
 )
 
@@ -25,94 +23,20 @@ func SvgFamilies(_ *Ctx, params *SvgFamiliesParams) (SvgFamiliesResult, error) {
 }
 
 func SvgPath(_ *Ctx, params *SvgPathParams) (res SvgPathResult, err error) {
-	if len(params.Persons) < 2 {
-		err = errors.New("should be more than 1 persons")
-		return
-	}
+	members := make([]*state.Member, 0, len(params.Persons))
 
-	type PersonId struct {
-		Uri Uri
-		Pos fm.Position
-	}
+	for i, p := range params.Persons {
+		ref := root.GetRefByPosition(NormalizeUri(p.URI), p.Position)
 
-	personHash := func(p *layout.GraphPerson) *layout.GraphPerson {
-		return p
-	}
-
-	g := graph.New(personHash)
-
-	families, _ := layout.CreateGraphFamilies(root)
-
-	persons := make([]*layout.GraphPerson, len(params.Persons))
-
-	found := 0
-
-	edge := func(a *layout.GraphPerson, b *layout.GraphPerson) {
-		_ = g.AddEdge(a, b)
-	}
-
-	var add func(*layout.GraphPerson)
-
-	add = func(p *layout.GraphPerson) {
-		err := g.AddVertex(p)
-
-		if err != nil {
-			return
-		}
-
-		if p.Link != nil {
-			add(p.Link)
-			edge(p, p.Link)
-		}
-
-		if found == len(persons) {
-			return
-		}
-
-		for i, item := range params.Persons {
-			if p.Family.Uri != item.URI {
-				continue
-			}
-
-			token := p.Token()
-
-			if token.Line == int(item.Position.Line) && token.Char == int(item.Position.Character) {
-				persons[i] = p
-				found++
-				break
-			}
-		}
-	}
-
-	for _, f := range families {
-		f.WalkSkipPartners(func(p *layout.GraphPerson) {
-			for _, rel := range p.Relations {
-				list := make([]*layout.GraphPerson, 0, 1+len(rel.Partners)+len(rel.Children))
-
-				list = append(list, p)
-				list = append(list, rel.Partners...)
-				list = append(list, rel.Children...)
-
-				for i := 0; i < len(list); i++ {
-					add(list[i])
-
-					for j := i + 1; j < len(list); j++ {
-						add(list[j])
-						edge(list[i], list[j])
-					}
-				}
-			}
-		})
-	}
-
-	for i, person := range persons {
-		if person == nil {
+		if ref == nil || ref.Member == nil {
 			err = fmt.Errorf("person at index %d - not found", i)
 			return
 		}
+
+		members = append(members, ref.Member)
 	}
 
-	list, err := graph.ShortestPath(g, persons[0], persons[1])
+	list, _, err := layout.ShortestPath(root, members, true)
 
 	if err != nil {
 		return
@@ -123,7 +47,7 @@ func SvgPath(_ *Ctx, params *SvgPathParams) (res SvgPathResult, err error) {
 	for _, p := range list {
 		res.Path = append(res.Path, SvgPathPerson{
 			URI:      p.Family.Uri,
-			Position: utils.TokenToPosition(p.Person.Name),
+			Position: utils.TokenToPosition(p.Token()),
 		})
 	}
 

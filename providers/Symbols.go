@@ -7,6 +7,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/redexp/familymarkup-lsp/layout"
 	. "github.com/redexp/familymarkup-lsp/state"
 	. "github.com/redexp/familymarkup-lsp/types"
 	. "github.com/redexp/familymarkup-lsp/utils"
@@ -280,8 +281,81 @@ func MemberSymbol(_ *Ctx, params *MemberSymbolParams) (res *proto.SymbolInformat
 	return
 }
 
+func PathBetweenSymbols(_ *Ctx, params *PathBetweenSymbolsParams) (res PathBetweenSymbolsResult, err error) {
+	if len(params.Persons) < 2 {
+		err = fmt.Errorf("persons_length_invalid - expected 2, got %d", len(params.Persons))
+		return
+	}
+
+	members := make([]*Member, 0, len(params.Persons))
+
+	for i, p := range params.Persons {
+		name := strings.TrimSpace(p.Name)
+		surname := strings.TrimSpace(p.Surname)
+
+		if name == "" {
+			err = fmt.Errorf("name_required - person %d", i)
+			return
+		}
+		if surname == "" {
+			err = fmt.Errorf("surname_required - person %d", i)
+			return
+		}
+
+		f, mem := root.FindMember(surname, name)
+
+		if mem == nil {
+			if f == nil {
+				err = fmt.Errorf("member_not_found - person %d", i)
+			} else {
+				err = fmt.Errorf("member_in_family_not_found - person %d, family %s, name %s", i, f.Name, name)
+			}
+			return
+		}
+
+		members = append(members, mem)
+	}
+
+	list, relTypes, err := layout.ShortestPath(root, members, false)
+
+	if err != nil {
+		return
+	}
+
+	res.Path = make([]SymbolInformation, 0, len(list))
+
+	for i, p := range list {
+		token := p.Token()
+
+		if token == nil {
+			err = fmt.Errorf("invalid graph person token")
+			return
+		}
+
+		item := SymbolInformation{
+			SymbolInformation: proto.SymbolInformation{
+				Kind:          SymbolKindMember,
+				Name:          token.Text,
+				ContainerName: &p.Family.Name.Text,
+				Location: proto.Location{
+					URI:   p.Family.Uri,
+					Range: LocToRange(token.Loc()),
+				},
+			},
+		}
+
+		if i+1 < len(list) {
+			item.Details = string(relTypes[i])
+		}
+
+		res.Path = append(res.Path, item)
+	}
+
+	return
+}
+
 func splitQuery(query string) []string {
-	query = strings.Trim(query, " ")
+	query = strings.TrimSpace(query)
 
 	list := make([]string, 0)
 
@@ -298,7 +372,7 @@ func splitQuery(query string) []string {
 				continue
 			}
 
-			str := strings.Trim(string(chars[from:i]), " ")
+			str := strings.TrimSpace(string(chars[from:i]))
 
 			if str != "" {
 				list = append(list, strings.ToLower(str))
@@ -338,6 +412,7 @@ type WorkspaceHandler struct {
 	WorkspaceSymbol        WorkspaceSymbolFunc
 	WorkspaceSymbolResolve WorkspaceSymbolResolveFunc
 	MemberSymbol           MemberSymbolFunc
+	PathBetweenSymbols     PathBetweenSymbolsFunc
 }
 
 func (req *WorkspaceHandler) Handle(ctx *Ctx) (res any, validMethod bool, validParams bool, err error) {
@@ -368,6 +443,15 @@ func (req *WorkspaceHandler) Handle(ctx *Ctx) (res any, validMethod bool, validP
 			validParams = true
 			res, err = req.MemberSymbol(ctx, &params)
 		}
+
+	case MethodPathBetweenSymbols:
+		validMethod = true
+
+		var params PathBetweenSymbolsParams
+		if err = json.Unmarshal(ctx.Params, &params); err == nil {
+			validParams = true
+			res, err = req.PathBetweenSymbols(ctx, &params)
+		}
 	}
 
 	return
@@ -393,4 +477,21 @@ type MemberSymbolFunc func(ctx *Ctx, params *MemberSymbolParams) (*proto.SymbolI
 type MemberSymbolParams struct {
 	URI      Uri            `json:"URI"`
 	Position proto.Position `json:"position"`
+}
+
+const MethodPathBetweenSymbols = "workspaceSymbol/path"
+
+type PathBetweenSymbolsFunc func(_ *Ctx, params *PathBetweenSymbolsParams) (res PathBetweenSymbolsResult, err error)
+
+type PathBetweenSymbolsParams struct {
+	Persons []NameSurname `json:"persons"`
+}
+
+type NameSurname struct {
+	Name    string `json:"name"`
+	Surname string `json:"surname"`
+}
+
+type PathBetweenSymbolsResult struct {
+	Path []SymbolInformation `json:"path"`
 }

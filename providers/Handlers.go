@@ -17,6 +17,7 @@ func CreateRequestHandler() *RequestHandler {
 				WorkspaceSymbol:        AllSymbols,
 				WorkspaceSymbolResolve: ResolveSymbol,
 				MemberSymbol:           MemberSymbol,
+				PathBetweenSymbols:     PathBetweenSymbols,
 			},
 			&TreeHandlers{
 				TreeFamilies:  TreeFamilies,

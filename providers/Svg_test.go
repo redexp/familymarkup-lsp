@@ -65,6 +65,24 @@ func TestSvgPath(t *testing.T) {
 	}
 }
 
+func TestSymbolPath(t *testing.T) {
+	root = testRoot(t)
+
+	res, err := PathBetweenSymbols(nil, &PathBetweenSymbolsParams{
+		Persons: []string{"Маша Иванова", "Катерина Нагорна"},
+	})
+
+	if err != nil {
+		t.Error(err)
+		return
+	}
+
+	if len(res.Path) == 0 {
+		t.Errorf("len(res.Path) == 0")
+		return
+	}
+}
+
 func testRoot(t *testing.T) *Root {
 	root := CreateRoot()
 	root.SetFolders([]Uri{"/home/sergii/projects/Родина"})
