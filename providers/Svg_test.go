@@ -69,7 +69,16 @@ func TestSymbolPath(t *testing.T) {
 	root = testRoot(t)
 
 	res, err := PathBetweenSymbols(nil, &PathBetweenSymbolsParams{
-		Persons: []string{"Маша Иванова", "Катерина Нагорна"},
+		Persons: []NameSurname{
+			{
+				Name:    "Маша",
+				Surname: "Иванова",
+			},
+			{
+				Name:    "Катерина",
+				Surname: "Нагорна",
+			},
+		},
 	})
 
 	if err != nil {
