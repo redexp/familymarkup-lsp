@@ -2,7 +2,6 @@ package state
 
 import (
 	"path/filepath"
-	"slices"
 	s "strings"
 
 	. "github.com/redexp/familymarkup-lsp/types"
@@ -15,6 +14,38 @@ type File struct {
 }
 
 type Files map[Uri]*File
+
+func (files Files) Add(uri Uri, folder Uri) {
+	files[uri] = CreateFile(uri, folder)
+}
+
+func (files Files) Find(surname string, name string) (list []Uri) {
+	for uri, file := range files {
+		fi := -1
+
+		for i, dir := range file.Path {
+			if dir == surname {
+				fi = i
+				break
+			}
+		}
+
+		if fi == -1 {
+			continue
+		}
+
+		for i := fi + 1; i < len(file.Path); i++ {
+			dir := file.Path[i]
+
+			if dir == name {
+				list = append(list, uri)
+				break
+			}
+		}
+	}
+
+	return
+}
 
 type FilesTree map[string]*FileTree
 
@@ -46,18 +77,4 @@ func CreateFile(uri Uri, folder Uri) (file *File) {
 	}
 
 	return
-}
-
-func (file *File) PathIncludes(parts ...string) bool {
-	index := -1
-
-	for _, part := range parts {
-		i := slices.Index(file.Path, part)
-
-		if i == -1 || i < index {
-			return false
-		}
-	}
-
-	return true
 }

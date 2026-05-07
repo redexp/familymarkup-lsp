@@ -13,31 +13,31 @@ import (
 )
 
 type Root struct {
-	Folders      UriSet
-	Docs         Docs
-	Families     Families
-	Duplicates   Duplicates
-	NodeRefs     NodeRefs
-	UnknownRefs  []*Ref
-	UnknownFiles Files
-	DirtyUris    DirtyUris
-	Labels       map[Uri][]string
-	Listeners    Listeners
+	Folders     UriSet
+	Docs        Docs
+	Families    Families
+	Duplicates  Duplicates
+	NodeRefs    NodeRefs
+	UnknownRefs []*Ref
+	MdFiles     Files
+	DirtyUris   DirtyUris
+	Labels      map[Uri][]string
+	Listeners   Listeners
 
 	UpdateLock sync.Mutex
 }
 
 func CreateRoot() *Root {
 	return &Root{
-		Folders:      make(UriSet),
-		Docs:         make(Docs),
-		Families:     make(Families),
-		Duplicates:   make(Duplicates),
-		NodeRefs:     make(NodeRefs),
-		UnknownFiles: make(Files),
-		DirtyUris:    make(DirtyUris),
-		Labels:       make(map[Uri][]string),
-		Listeners:    make(Listeners),
+		Folders:    make(UriSet),
+		Docs:       make(Docs),
+		Families:   make(Families),
+		Duplicates: make(Duplicates),
+		NodeRefs:   make(NodeRefs),
+		MdFiles:    make(Files),
+		DirtyUris:  make(DirtyUris),
+		Labels:     make(map[Uri][]string),
+		Listeners:  make(Listeners),
 	}
 }
 
@@ -50,6 +50,7 @@ func (root *Root) SetFolders(folders []Uri) {
 
 	type TextTree struct {
 		Uri  Uri
+		IsMD bool
 		Text string
 	}
 
@@ -60,7 +61,8 @@ func (root *Root) SetFolders(folders []Uri) {
 			_ = WalkFiles(uri, AllExt, func(uri Uri, ext string) error {
 				if slices.Contains(MarkdownExt, ext) {
 					textTrees <- TextTree{
-						Uri: uri,
+						Uri:  uri,
+						IsMD: true,
 					}
 
 					return nil
@@ -85,6 +87,11 @@ func (root *Root) SetFolders(folders []Uri) {
 	}()
 
 	for item := range textTrees {
+		if item.IsMD {
+			root.MdFiles.Add(item.Uri, root.FindFolder(item.Uri))
+			continue
+		}
+
 		root.DirtyUris.SetText(item.Uri, UriCreate, item.Text)
 	}
 }
@@ -230,56 +237,6 @@ func (root *Root) UpdateUnknownRefs() {
 	}
 }
 
-func (root *Root) UpdateUnknownFiles() {
-	files := root.UnknownFiles
-
-	if len(files) == 0 {
-		return
-	}
-
-	tree := &FileTree{
-		Children: make(FilesTree),
-	}
-
-	for uri, file := range files {
-		item := tree
-		var family *Family
-		var member *Member
-
-		for _, name := range file.Path {
-			next, exist := item.Children[name]
-
-			if exist {
-				if next.Family != nil {
-					family = next.Family
-				}
-
-				item = next
-				continue
-			}
-
-			item.Children[name] = &FileTree{
-				Children: make(FilesTree),
-			}
-
-			item = item.Children[name]
-
-			if family == nil {
-				family = root.FindFamily(name)
-				item.Family = family
-			} else {
-				member = family.GetMember(name)
-
-				if member != nil {
-					member.InfoUri = file.Uri
-					delete(root.UnknownFiles, uri)
-					break
-				}
-			}
-		}
-	}
-}
-
 func (root *Root) UpdateDirty() (err error) {
 	root.UpdateLock.Lock()
 	defer root.UpdateLock.Unlock()
@@ -304,47 +261,15 @@ func (root *Root) UpdateDirty() (err error) {
 		}
 	}
 
-	// update Markdown files
-	for uri, item := range uris {
+	for uri := range uris {
 		delete(root.Labels, uri)
 		delete(root.NodeRefs, uri)
-
-		if !IsMarkdownUri(uri) {
-			continue
-		}
-
-		uris.Remove(uri)
-
-		if _, ok := root.UnknownFiles[uri]; ok {
-			if item.IsDeleted() {
-				delete(root.UnknownFiles, uri)
-			}
-
-			continue
-		}
-
-		if item.IsDeleted() {
-			for mem := range root.MembersIter() {
-				if mem.InfoUri == uri {
-					mem.InfoUri = ""
-					break
-				}
-			}
-		} else {
-			root.AddUnknownFile(uri)
-		}
 	}
 
 	// remove families
 	for family := range root.FamilyIter() {
 		if !uris.Has(family.Uri) {
 			continue
-		}
-
-		for member := range family.MembersIter() {
-			if member.InfoUri != "" {
-				root.AddUnknownFile(member.InfoUri)
-			}
 		}
 
 		root.RemoveFamily(family)
@@ -368,7 +293,6 @@ func (root *Root) UpdateDirty() (err error) {
 	}
 
 	root.UpdateUnknownRefs()
-	root.UpdateUnknownFiles()
 
 	// mark docs needed to diagnostic
 	for _, doc := range root.Docs {
@@ -835,12 +759,6 @@ func (root *Root) AddUnknownRef(ref *Ref) {
 	}
 
 	root.UnknownRefs = append(root.UnknownRefs, ref)
-}
-
-func (root *Root) AddUnknownFile(uri Uri) {
-	file := CreateFile(uri, root.FindFolder(uri))
-
-	root.UnknownFiles[uri] = file
 }
 
 func (root *Root) AddLabel(uri Uri, label string) {

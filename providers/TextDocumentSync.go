@@ -1,11 +1,11 @@
 package providers
 
 import (
+	"strings"
+
 	. "github.com/redexp/familymarkup-lsp/state"
 	"github.com/redexp/familymarkup-lsp/utils"
 	proto "github.com/tliron/glsp/protocol_3_16"
-	"strings"
-	"sync"
 )
 
 func DocOpen(_ *Ctx, params *proto.DidOpenTextDocumentParams) (err error) {
@@ -63,7 +63,15 @@ func DocChange(_ *Ctx, params *proto.DidChangeTextDocumentParams) (err error) {
 	return
 }
 
-func DocCreate(_ *Ctx, _ *proto.CreateFilesParams) error {
+func DocCreate(_ *Ctx, params *proto.CreateFilesParams) error {
+	for _, file := range params.Files {
+		uri := NormalizeUri(file.URI)
+
+		if utils.IsMarkdownUri(uri) {
+			root.MdFiles.Add(uri, root.FindFolder(uri))
+		}
+	}
+
 	return nil
 }
 
@@ -84,9 +92,12 @@ func DocRename(_ *Ctx, params *proto.RenameFilesParams) error {
 			continue
 		}
 
+		if utils.IsMarkdownUri(newUri) {
+			root.MdFiles.Add(newUri, root.FindFolder(newUri))
+		}
+
 		if utils.IsMarkdownUri(oldUri) {
-			root.DirtyUris.Set(oldUri, UriDelete)
-			root.DirtyUris.Set(newUri, UriCreate)
+			delete(root.MdFiles, oldUri)
 			continue
 		}
 
@@ -97,57 +108,21 @@ func DocRename(_ *Ctx, params *proto.RenameFilesParams) error {
 		oldFolder := toFolderUri(oldUri)
 		newFolder := toFolderUri(newUri)
 
-		var wg sync.WaitGroup
-
-		wg.Add(3)
-
-		go func() {
-			defer wg.Done()
-
-			for uri, doc := range root.Docs {
-				if !strings.HasPrefix(uri, oldFolder) {
-					continue
-				}
-
-				root.DirtyUris.Set(uri, UriDelete)
-
-				newUri = strings.Replace(uri, oldFolder, newFolder, 1)
-
-				if _, ok := root.Docs[newUri]; ok {
-					continue
-				}
-
-				root.DirtyUris.SetText(newUri, UriCreate, doc.Text)
+		for uri, doc := range root.Docs {
+			if !strings.HasPrefix(uri, oldFolder) {
+				continue
 			}
-		}()
 
-		go func() {
-			defer wg.Done()
+			root.DirtyUris.Set(uri, UriDelete)
 
-			for uri, item := range root.UnknownFiles {
-				if !strings.HasPrefix(uri, oldFolder) {
-					continue
-				}
+			newUri = strings.Replace(uri, oldFolder, newFolder, 1)
 
-				delete(root.UnknownFiles, uri)
-
-				newUri = strings.Replace(uri, oldFolder, newFolder, 1)
-
-				root.UnknownFiles[newUri] = item
+			if _, ok := root.Docs[newUri]; ok {
+				continue
 			}
-		}()
 
-		go func() {
-			defer wg.Done()
-
-			for mem := range root.MembersIter() {
-				if strings.HasPrefix(mem.InfoUri, oldFolder) {
-					mem.InfoUri = strings.Replace(mem.InfoUri, oldFolder, newFolder, 1)
-				}
-			}
-		}()
-
-		wg.Wait()
+			root.DirtyUris.SetText(newUri, UriCreate, doc.Text)
+		}
 	}
 
 	return nil
@@ -163,7 +138,7 @@ func DocDelete(_ *Ctx, params *proto.DeleteFilesParams) error {
 		}
 
 		if utils.IsMarkdownUri(uri) {
-			root.DirtyUris.Set(uri, UriDelete)
+			delete(root.MdFiles, uri)
 			continue
 		}
 
@@ -173,41 +148,17 @@ func DocDelete(_ *Ctx, params *proto.DeleteFilesParams) error {
 
 		folder := toFolderUri(uri)
 
-		var wg sync.WaitGroup
-
-		wg.Add(3)
-
-		go func() {
-			defer wg.Done()
-
-			for uri := range root.Docs {
-				if strings.HasPrefix(uri, folder) {
-					root.DirtyUris.Set(uri, UriDelete)
-				}
+		for u := range root.Docs {
+			if strings.HasPrefix(u, folder) {
+				root.DirtyUris.Set(u, UriDelete)
 			}
-		}()
+		}
 
-		go func() {
-			defer wg.Done()
-
-			for uri := range root.UnknownFiles {
-				if strings.HasPrefix(uri, folder) {
-					delete(root.UnknownFiles, uri)
-				}
+		for u := range root.MdFiles {
+			if strings.HasPrefix(u, folder) {
+				delete(root.MdFiles, u)
 			}
-		}()
-
-		go func() {
-			defer wg.Done()
-
-			for mem := range root.MembersIter() {
-				if strings.HasPrefix(mem.InfoUri, folder) {
-					mem.InfoUri = ""
-				}
-			}
-		}()
-
-		wg.Wait()
+		}
 	}
 
 	return nil

@@ -14,7 +14,6 @@ type Member struct {
 	Name    string
 	Aliases []string
 	Surname string
-	InfoUri Uri
 	Family  *Family
 	Origin  *Member
 }

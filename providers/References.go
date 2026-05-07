@@ -36,13 +36,15 @@ func References(_ *Ctx, params *proto.ReferenceParams) (res []proto.Location, er
 		}
 	}
 
-	if !params.Context.IncludeDeclaration {
+	if !params.Context.IncludeDeclaration || mem == nil {
 		return
 	}
 
-	if mem != nil && mem.InfoUri != "" {
+	files := root.MdFiles.Find(mem.Family.Name, mem.Name)
+
+	for _, uri := range files {
 		res = append(res, proto.Location{
-			URI: mem.InfoUri,
+			URI: uri,
 			Range: Range{
 				Start: proto.Position{
 					Line:      0,
