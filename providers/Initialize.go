@@ -17,7 +17,7 @@ func Initialize(_ *Ctx, params *proto.InitializeParams) (any, error) {
 	if err == nil {
 		_ = SetLocale(options.Locale)
 
-		warnChildrenWithoutRelations = options.WarnChildrenWithoutRelations
+		root.Config = options
 	}
 
 	fileFilters := proto.FileOperationRegistrationOptions{
@@ -87,6 +87,9 @@ func Initialize(_ *Ctx, params *proto.InitializeParams) (any, error) {
 					proto.CodeActionKindQuickFix,
 				},
 				"resolveProvider": true,
+			},
+			"codeLensProvider": obj{
+				"resolveProvider": false,
 			},
 			"documentFormattingProvider":      true,
 			"documentRangeFormattingProvider": true,

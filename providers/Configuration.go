@@ -4,28 +4,32 @@ import (
 	"encoding/json"
 
 	"github.com/mitchellh/mapstructure"
+	"github.com/redexp/familymarkup-lsp/state"
 )
 
-func ConfigurationChange(_ *Ctx, config *ClientConfiguration) (err error) {
+func ConfigurationChange(ctx *Ctx, config *state.Configuration) (err error) {
 	if config.Locale != "" {
 		err = SetLocale(config.Locale)
 	}
 
-	warnChildrenWithoutRelations = config.WarnChildrenWithoutRelations
+	if root.Config.WarnChildrenWithoutRelations != config.WarnChildrenWithoutRelations {
+		for _, doc := range root.Docs {
+			doc.NeedDiagnostic = true
+		}
 
-	for _, doc := range root.Docs {
-		doc.NeedDiagnostic = true
+		go ctx.Notify("workspace/diagnostic/refresh", nil)
 	}
+
+	if root.Config.InlineMarkdownLink != config.InlineMarkdownLink {
+		go ctx.Notify("workspace/codeLens/refresh", nil)
+	}
+
+	root.Config = *config
 
 	return
 }
 
-type ClientConfiguration struct {
-	Locale                       string `json:"locale" mapstructure:"locale"`
-	WarnChildrenWithoutRelations bool   `json:"warnChildrenWithoutRelations" mapstructure:"warnChildrenWithoutRelations"`
-}
-
-func GetClientConfiguration(src any) (res ClientConfiguration, err error) {
+func GetClientConfiguration(src any) (res state.Configuration, err error) {
 	err = mapstructure.Decode(src, &res)
 
 	return
@@ -40,7 +44,7 @@ func (req *ConfigurationHandlers) Handle(ctx *Ctx) (res any, validMethod bool, v
 	case ConfigChangeMethod:
 		validMethod = true
 
-		var params ClientConfiguration
+		var params state.Configuration
 		if err = json.Unmarshal(ctx.Params, &params); err == nil {
 			validParams = true
 			err = req.Change(ctx, &params)
@@ -52,4 +56,4 @@ func (req *ConfigurationHandlers) Handle(ctx *Ctx) (res any, validMethod bool, v
 
 const ConfigChangeMethod = "config/change"
 
-type ConfigChangeFunc func(*Ctx, *ClientConfiguration) error
+type ConfigChangeFunc func(*Ctx, *state.Configuration) error

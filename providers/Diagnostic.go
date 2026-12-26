@@ -226,7 +226,7 @@ func GetDiagnostics(uri Uri) (list []proto.Diagnostic) {
 		}
 	}
 
-	if warnChildrenWithoutRelations {
+	if root.Config.WarnChildrenWithoutRelations {
 		for f := range root.FamiliesByUriIter(uri) {
 			for mem := range f.MembersIter() {
 				if !mem.Person.IsChild || mem.HasRef() {

@@ -63,19 +63,28 @@ func DocChange(_ *Ctx, params *proto.DidChangeTextDocumentParams) (err error) {
 	return
 }
 
-func DocCreate(_ *Ctx, params *proto.CreateFilesParams) error {
+func DocCreate(ctx *Ctx, params *proto.CreateFilesParams) error {
+	sendMdRefresh := false
+
 	for _, file := range params.Files {
 		uri := NormalizeUri(file.URI)
 
 		if utils.IsMarkdownUri(uri) {
 			root.MdFiles.Add(uri, root.FindFolder(uri))
+			sendMdRefresh = true
 		}
+	}
+
+	if sendMdRefresh {
+		go ctx.Notify("workspace/codeLens/refresh", nil)
 	}
 
 	return nil
 }
 
-func DocRename(_ *Ctx, params *proto.RenameFilesParams) error {
+func DocRename(ctx *Ctx, params *proto.RenameFilesParams) error {
+	sendMdRefresh := false
+
 	for _, file := range params.Files {
 		oldUri := NormalizeUri(file.OldURI)
 		newUri := NormalizeUri(file.NewURI)
@@ -98,6 +107,7 @@ func DocRename(_ *Ctx, params *proto.RenameFilesParams) error {
 
 		if utils.IsMarkdownUri(oldUri) {
 			delete(root.MdFiles, oldUri)
+			sendMdRefresh = true
 			continue
 		}
 
@@ -123,12 +133,35 @@ func DocRename(_ *Ctx, params *proto.RenameFilesParams) error {
 
 			root.DirtyUris.SetText(newUri, UriCreate, doc.Text)
 		}
+
+		for uri := range root.MdFiles {
+			if !strings.HasPrefix(uri, oldFolder) {
+				continue
+			}
+
+			delete(root.MdFiles, uri)
+			sendMdRefresh = true
+
+			newUri = strings.Replace(uri, oldFolder, newFolder, 1)
+
+			if _, ok := root.MdFiles[newUri]; ok {
+				continue
+			}
+
+			root.MdFiles.Add(newUri, root.FindFolder(newUri))
+		}
+	}
+
+	if sendMdRefresh {
+		go ctx.Notify("workspace/codeLens/refresh", nil)
 	}
 
 	return nil
 }
 
-func DocDelete(_ *Ctx, params *proto.DeleteFilesParams) error {
+func DocDelete(ctx *Ctx, params *proto.DeleteFilesParams) error {
+	sendMdRefresh := false
+
 	for _, file := range params.Files {
 		uri := NormalizeUri(file.URI)
 
@@ -139,6 +172,7 @@ func DocDelete(_ *Ctx, params *proto.DeleteFilesParams) error {
 
 		if utils.IsMarkdownUri(uri) {
 			delete(root.MdFiles, uri)
+			sendMdRefresh = true
 			continue
 		}
 
@@ -157,8 +191,13 @@ func DocDelete(_ *Ctx, params *proto.DeleteFilesParams) error {
 		for u := range root.MdFiles {
 			if strings.HasPrefix(u, folder) {
 				delete(root.MdFiles, u)
+				sendMdRefresh = true
 			}
 		}
+	}
+
+	if sendMdRefresh {
+		go ctx.Notify("workspace/codeLens/refresh", nil)
 	}
 
 	return nil

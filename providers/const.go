@@ -9,6 +9,4 @@ var (
 	root *state.Root
 )
 
-var warnChildrenWithoutRelations = false
-
 type Ctx = glsp.Context

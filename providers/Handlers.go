@@ -63,6 +63,7 @@ func NewProtocolHandlers() *proto.Handler {
 		TextDocumentRename:                  Rename,
 		TextDocumentFoldingRange:            FoldingRange,
 		TextDocumentCodeAction:              CodeAction,
+		TextDocumentCodeLens:                CodeLens,
 		TextDocumentDocumentSymbol:          DocSymbols,
 		TextDocumentFormatting:              DocFormating,
 		TextDocumentRangeFormatting:         RangeFormating,

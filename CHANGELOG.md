@@ -1,5 +1,15 @@
 # Change Log
 
+## [2.3.0] - 2026-12-26
+
+### Added
+
+- CodeLens
+
+### Changed
+
+- Configuration in root object
+
 ## [2.2.0] - 2025-06-28
 
 ### Fixed

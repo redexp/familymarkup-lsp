@@ -23,6 +23,7 @@ type Root struct {
 	DirtyUris   DirtyUris
 	Labels      map[Uri][]string
 	Listeners   Listeners
+	Config      Configuration
 
 	UpdateLock sync.Mutex
 }
