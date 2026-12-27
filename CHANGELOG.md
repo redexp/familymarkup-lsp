@@ -1,5 +1,13 @@
 # Change Log
 
+## [2.3.3] - 2026-12-27
+
+### Fixed
+
+- tests
+- replace "golang.org/x/net/context" with "context"
+- rm debug info from wasm
+
 ## [2.3.2] - 2026-12-27
 
 ### Fixed
