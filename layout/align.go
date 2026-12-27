@@ -127,8 +127,14 @@ func Align(root *state.Root, params AlignParams) ([]*SvgFamily, []*SvgRelation) 
 					return
 				}
 
+				label := ""
+
+				if surname := p.graphPerson.Person.Surname; surname != nil {
+					label = surname.Text
+				}
+
 				p.Links = append(p.Links, SvgPersonLink{
-					Label: p.graphPerson.Person.Surname.Text,
+					Label: label,
 					Rect:  link.svgPerson.AbsRect(),
 				})
 
@@ -180,9 +186,9 @@ type AlignParams struct {
 func createFlexTree(p *GraphPerson, params AlignParams) *flex.Tree {
 	tree := personToFlexTree(p, params)
 
-	tree.Children = make([]*flex.Tree, len(p.Relations))
+	tree.Children = make([]*flex.Tree, 0, len(p.Relations))
 
-	for i, rel := range p.Relations {
+	for _, rel := range p.Relations {
 		var first *flex.Tree
 		var last *flex.Tree
 
@@ -199,15 +205,13 @@ func createFlexTree(p *GraphPerson, params AlignParams) *flex.Tree {
 		}
 
 		if first != nil {
-			tree.Children[i] = first
+			tree.Children = append(tree.Children, first)
 		} else {
 			last = tree
 		}
 
-		last.Children = make([]*flex.Tree, len(rel.Children))
-
-		for j, child := range rel.Children {
-			last.Children[j] = createFlexTree(child, params)
+		for _, child := range rel.Children {
+			last.Children = append(last.Children, createFlexTree(child, params))
 		}
 	}
 
@@ -257,8 +261,12 @@ func flexTreeToSvgPerson(tree *flex.Tree, walk func(*SvgPerson)) *SvgPerson {
 	}
 
 	if gp != nil {
-		for i, rel := range gp.Relations {
+		index := 0
+
+		for _, rel := range gp.Relations {
 			if len(rel.Partners) == 0 {
+				index += len(rel.Children)
+
 				if len(rel.Label) > 0 {
 					p.Rel = &SvgRel{
 						Label: rel.Label,
@@ -269,7 +277,8 @@ func flexTreeToSvgPerson(tree *flex.Tree, walk func(*SvgPerson)) *SvgPerson {
 			}
 
 			last := len(rel.Partners) - 1
-			svgPartner := p.Children[i]
+			svgPartner := p.Children[index]
+			index++
 
 			for j := range rel.Partners {
 				svgRel := &SvgRel{}

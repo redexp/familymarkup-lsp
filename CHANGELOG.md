@@ -1,5 +1,14 @@
 # Change Log
 
+## [2.3.1] - 2026-12-27
+
+### Fixed
+
+- SVG: missing relation of a person who was first mentioned as a partner
+- SVG: missing persons when someone has children both with and without a partner
+- SVG: crash on link to a person without surname
+- SVG: crash on family without persons
+
 ## [2.3.0] - 2026-12-26
 
 ### Added

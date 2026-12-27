@@ -89,7 +89,7 @@ func CreateGraphFamilies(root *Root) ([]*GraphFamily, []*GraphRelation) {
 
 			gp, mem = findGP(mainPerson)
 
-			if gp == nil {
+			if gp == nil || gp.isPartner {
 				gp = createGraphPerson(gf, mainPerson)
 				memGP[mem] = gp
 				gf.RootPersons = append(gf.RootPersons, gp)
@@ -97,6 +97,7 @@ func CreateGraphFamilies(root *Root) ([]*GraphFamily, []*GraphRelation) {
 
 			for i, p := range restPersons {
 				partner := createGraphPerson(gf, p)
+				partner.isPartner = true
 
 				mem = personMem[p]
 
@@ -364,6 +365,7 @@ type GraphPerson struct {
 	Link      *GraphPerson
 	Relations []*GraphRelation
 
+	isPartner bool
 	svgPerson *SvgPerson
 }
 

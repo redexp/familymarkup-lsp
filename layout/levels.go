@@ -186,7 +186,7 @@ func levelsToBounding(levels []*Level) (points []Pos) {
 		Rects:  list[0].Rects,
 	}
 
-	if levels[1].Left() < levels[0].Left() {
+	if len(levels) > 1 && levels[1].Left() < levels[0].Left() {
 		levels[0].Height += ss.ArrowsHeight
 
 		levels[1] = &Level{
