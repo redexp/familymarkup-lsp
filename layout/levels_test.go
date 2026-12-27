@@ -95,7 +95,7 @@ func TestLevelsBorder(t *testing.T) {
 	levels := []*Level{
 		{
 			Y:      0,
-			Height: 10,
+			Height: ss.LevelHeight,
 			Rects: []Rect{
 				{
 					X:     10,
@@ -108,8 +108,8 @@ func TestLevelsBorder(t *testing.T) {
 			},
 		},
 		{
-			Y:      10,
-			Height: 10,
+			Y:      ss.LevelHeight,
+			Height: ss.LevelHeight,
 			Rects: []Rect{
 				{
 					X:     0,
@@ -122,8 +122,8 @@ func TestLevelsBorder(t *testing.T) {
 			},
 		},
 		{
-			Y:      20,
-			Height: 10,
+			Y:      ss.LevelHeight * 2,
+			Height: ss.LevelHeight,
 			Rects: []Rect{
 				{
 					X:     10,
@@ -137,19 +137,20 @@ func TestLevelsBorder(t *testing.T) {
 
 	result := levelsToBounding(levels)
 
+	// every corner is moved outside by ss.BorderPadding
 	points := []Pos{
-		{10, 0},
-		{10, 10},
-		{0, 10},
-		{0, 20},
-		{10, 20},
-		{10, 30},
-		{30, 30},
-		{30, 20},
-		{70, 20},
-		{70, 10},
-		{60, 10},
-		{60, 0},
+		{0, 29},
+		{0, 70},
+		{-10, 70},
+		{-10, 120},
+		{0, 120},
+		{0, 175},
+		{40, 175},
+		{40, 120},
+		{80, 120},
+		{80, 70},
+		{70, 70},
+		{70, 29},
 	}
 
 	if len(result) != len(points) {

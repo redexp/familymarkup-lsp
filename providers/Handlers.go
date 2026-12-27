@@ -1,12 +1,12 @@
 package providers
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/sourcegraph/jsonrpc2"
 	"github.com/tliron/glsp"
 	proto "github.com/tliron/glsp/protocol_3_16"
-	"golang.org/x/net/context"
 )
 
 func CreateRequestHandler() *RequestHandler {

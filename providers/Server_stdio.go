@@ -3,9 +3,10 @@
 package providers
 
 import (
-	"github.com/sourcegraph/jsonrpc2"
-	"golang.org/x/net/context"
+	"context"
 	"os"
+
+	"github.com/sourcegraph/jsonrpc2"
 )
 
 func StartServer() {

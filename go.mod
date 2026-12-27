@@ -11,7 +11,6 @@ require (
 	github.com/sourcegraph/jsonrpc2 v0.2.1
 	github.com/tliron/glsp v0.2.2
 	go.uber.org/multierr v1.11.0
-	golang.org/x/net v0.53.0
 )
 
 require (
@@ -29,6 +28,7 @@ require (
 	github.com/tliron/commonlog v0.2.19 // indirect
 	github.com/tliron/kutil v0.3.26 // indirect
 	golang.org/x/crypto v0.50.0 // indirect
+	golang.org/x/net v0.53.0 // indirect
 	golang.org/x/sys v0.43.0 // indirect
 	golang.org/x/term v0.42.0 // indirect
 )
