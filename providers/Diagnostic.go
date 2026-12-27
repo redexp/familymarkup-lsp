@@ -3,9 +3,9 @@ package providers
 import (
 	"encoding/json"
 
-	. "github.com/redexp/familymarkup-lsp/state"
-	. "github.com/redexp/familymarkup-lsp/types"
-	. "github.com/redexp/familymarkup-lsp/utils"
+	. "github.com/redexp/familymarkup-lsp/v2/state"
+	. "github.com/redexp/familymarkup-lsp/v2/types"
+	. "github.com/redexp/familymarkup-lsp/v2/utils"
 	fm "github.com/redexp/familymarkup-parser"
 	proto "github.com/tliron/glsp/protocol_3_16"
 )

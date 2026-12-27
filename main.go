@@ -1,7 +1,7 @@
 package main
 
 import (
-	lsp "github.com/redexp/familymarkup-lsp/providers"
+	lsp "github.com/redexp/familymarkup-lsp/v2/providers"
 )
 
 func main() {

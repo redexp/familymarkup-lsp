@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	h "github.com/redexp/familymarkup-lsp/providers"
+	h "github.com/redexp/familymarkup-lsp/v2/providers"
 	proto "github.com/tliron/glsp/protocol_3_16"
 )
 

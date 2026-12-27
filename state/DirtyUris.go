@@ -1,8 +1,8 @@
 package state
 
 import (
-	. "github.com/redexp/familymarkup-lsp/types"
-	. "github.com/redexp/familymarkup-lsp/utils"
+	. "github.com/redexp/familymarkup-lsp/v2/types"
+	. "github.com/redexp/familymarkup-lsp/v2/utils"
 	"strings"
 )
 

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 
 	"github.com/mitchellh/mapstructure"
-	"github.com/redexp/familymarkup-lsp/state"
+	"github.com/redexp/familymarkup-lsp/v2/state"
 )
 
 func ConfigurationChange(ctx *Ctx, config *state.Configuration) (err error) {

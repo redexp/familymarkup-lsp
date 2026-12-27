@@ -3,7 +3,7 @@ package layout
 import (
 	"sync"
 
-	"github.com/redexp/familymarkup-lsp/state"
+	"github.com/redexp/familymarkup-lsp/v2/state"
 	fm "github.com/redexp/familymarkup-parser"
 	flex "github.com/redexp/go-flextree"
 )

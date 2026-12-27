@@ -3,7 +3,7 @@ package state
 import (
 	"iter"
 
-	. "github.com/redexp/familymarkup-lsp/types"
+	. "github.com/redexp/familymarkup-lsp/v2/types"
 	fm "github.com/redexp/familymarkup-parser"
 )
 

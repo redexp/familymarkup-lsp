@@ -3,8 +3,8 @@ package providers
 import (
 	"testing"
 
-	. "github.com/redexp/familymarkup-lsp/state"
-	. "github.com/redexp/familymarkup-lsp/types"
+	. "github.com/redexp/familymarkup-lsp/v2/state"
+	. "github.com/redexp/familymarkup-lsp/v2/types"
 )
 
 func TestSvgFamilies(t *testing.T) {

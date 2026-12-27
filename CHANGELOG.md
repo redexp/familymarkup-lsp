@@ -1,5 +1,11 @@
 # Change Log
 
+## [2.3.2] - 2026-12-27
+
+### Fixed
+
+- Module path with `/v2` suffix, so `v2.x` versions are available via `go install` and on pkg.go.dev
+
 ## [2.3.1] - 2026-12-27
 
 ### Fixed

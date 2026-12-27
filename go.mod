@@ -1,4 +1,4 @@
-module github.com/redexp/familymarkup-lsp
+module github.com/redexp/familymarkup-lsp/v2
 
 go 1.26
 

@@ -6,7 +6,7 @@ import (
 
 	fm "github.com/redexp/familymarkup-parser"
 
-	. "github.com/redexp/familymarkup-lsp/types"
+	. "github.com/redexp/familymarkup-lsp/v2/types"
 )
 
 type Member struct {

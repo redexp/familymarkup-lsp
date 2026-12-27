@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	. "github.com/redexp/familymarkup-lsp/state"
-	. "github.com/redexp/familymarkup-lsp/utils"
+	. "github.com/redexp/familymarkup-lsp/v2/state"
+	. "github.com/redexp/familymarkup-lsp/v2/utils"
 	proto "github.com/tliron/glsp/protocol_3_16"
 )
 

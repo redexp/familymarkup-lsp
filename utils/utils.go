@@ -8,7 +8,7 @@ import (
 
 	proto "github.com/tliron/glsp/protocol_3_16"
 
-	. "github.com/redexp/familymarkup-lsp/types"
+	. "github.com/redexp/familymarkup-lsp/v2/types"
 	fm "github.com/redexp/familymarkup-parser"
 )
 

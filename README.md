@@ -1,6 +1,6 @@
 # FamilyMarkup Language Server
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/redexp/familymarkup-lsp.svg)](https://pkg.go.dev/github.com/redexp/familymarkup-lsp)
+[![Go Reference](https://pkg.go.dev/badge/github.com/redexp/familymarkup-lsp/v2.svg)](https://pkg.go.dev/github.com/redexp/familymarkup-lsp/v2)
 
 ## Features
 

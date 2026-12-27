@@ -1,7 +1,7 @@
 package state
 
 import (
-	. "github.com/redexp/familymarkup-lsp/types"
+	. "github.com/redexp/familymarkup-lsp/v2/types"
 )
 
 type UriSet map[Uri]struct{}
